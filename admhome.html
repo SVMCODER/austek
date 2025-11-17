@@ -154,7 +154,7 @@
     // Quick check for cached user
     const current = auth.currentUser;
     if (current) {
-      redirectTo('/adxp.html');
+      redirectTo('/austek/adxp.html');
       return true;
     }
     // Wait for onAuthStateChanged once (with a short timeout)
@@ -167,10 +167,10 @@
       });
     });
     if (got) {
-      redirectTo('/adxp.html');
+      redirectTo('/austek/adxp.html');
       return true;
     } else {
-      redirectTo('/adxpx.html');
+      redirectTo('/austek/adxpx.html');
       return true;
     }
   }
@@ -197,7 +197,7 @@
 
   // also set a hard maximum: if nothing determined in 8s, send to /adxpl.html
   setTimeout(()=>{
-    if (!redirected) redirectTo('/adxpx.html');
+    if (!redirected) redirectTo('/austek/adxpx.html');
   }, 8000);
 })();
 </script>
