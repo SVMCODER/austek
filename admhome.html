@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Austek — Verifying access</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+
+<style>
+  :root{
+    --bg: #0f1724;
+    --card: #0b1220;
+    --accent: #8f7bff;
+    --accent2: #b19bff;
+    --muted: #9aa3bb;
+    --glass: rgba(255,255,255,0.03);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    color: #eaf0ff;
+  }
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#061021,var(--bg));-webkit-font-smoothing:antialiased}
+  .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
+  .card{width:100%;max-width:520px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:14px;padding:28px;box-sizing:border-box;box-shadow:0 18px 48px rgba(2,2,8,0.6);border:1px solid var(--glass);text-align:center}
+  .logo{width:86px;height:86px;border-radius:18px;display:inline-grid;place-items:center;margin:0 auto 14px;background:linear-gradient(135deg,var(--accent2),var(--accent));font-weight:900;color:#07040a;font-size:28px}
+  h1{margin:0;font-size:20px;letter-spacing:0.2px}
+  p.lead{margin:8px 0 18px;color:var(--muted);font-size:14px}
+
+  /* Loader */
+  .loader-wrap{display:flex;gap:18px;align-items:center;justify-content:center;flex-direction:column}
+  .spinner{
+    width:84px;height:84px;border-radius:50%;position:relative;
+    background:conic-gradient(from 120deg at 50% 50%, rgba(255,255,255,0.06), rgba(177,155,255,0.12));
+    display:grid;place-items:center;box-shadow:inset 0 -10px 30px rgba(2,2,6,0.6);
+  }
+  .spinner::after{
+    content:"";position:absolute;inset:12px;border-radius:50%;
+    background:linear-gradient(180deg,#081223,rgba(10,12,20,0.7));
+  }
+  .spinner .dot{
+    width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    transform-origin: -30px 0;
+    animation: spin-dot 1.8s linear infinite;
+  }
+  @keyframes spin-dot{
+    to{ transform: rotate(360deg) translateX(36px) rotate(-360deg); }
+  }
+
+  /* small progress steps */
+  .steps{margin-top:18px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  .step{display:flex;gap:12px;align-items:center;width:100%;justify-content:flex-start}
+  .step .bullet{width:14px;height:14px;border-radius:4px;background:rgba(255,255,255,0.03);display:inline-grid;place-items:center;font-size:11px;color:var(--muted)}
+  .step .text{flex:1;text-align:left;color:var(--muted);font-size:14px}
+  .step.active .bullet{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#07040a}
+  .step.done .bullet{background:linear-gradient(90deg,#7fffb8,#5ee5a0);color:#052214}
+  .step.done .text{color:#cdeee0}
+
+  /* subtle footer */
+  .note{margin-top:18px;color:var(--muted);font-size:13px}
+  .small-link{color:var(--accent);text-decoration:none;font-weight:700}
+
+  /* responsive */
+  @media(max-width:420px){
+    .card{padding:18px;border-radius:12px}
+    .logo{width:72px;height:72px;font-size:24px}
+    .spinner{width:70px;height:70px}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="status" aria-live="polite" aria-busy="true">
+      <img src="android-chrome-512x512.png" class="logo" aria-hidden="true">
+      <h1>WELCOME TO AUSTEK</h1>
+      <p class="lead">Verifying security and establishing a secure connection. Please wait.</p>
+
+      <div class="loader-wrap" id="loaderWrap" aria-hidden="false">
+        <div class="spinner" aria-hidden="true"><div class="dot" style="transform: translateX(36px)"></div></div>
+
+        <div class="steps" id="steps">
+          <div class="step active" data-step="1"><div class="bullet">1</div><div class="text">Verifying credentials</div></div>
+          <div class="step" data-step="2"><div class="bullet">2</div><div class="text">Establishing connection</div></div>
+          <div class="step" data-step="3"><div class="bullet">3</div><div class="text">Ensuring details</div></div>
+        </div>
+
+        <div class="note" id="note">Hang tight — checking authentication.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+  Simple auth-check page:
+  - Uses Firebase Auth (v8).
+  - If user authenticated -> redirect to /adxp.html
+  - If not -> redirect to /adxpl.html
+  - Small animated progress UI to show verification steps.
+  - Replace firebaseConfig with your values. (I left an example commented.)
+*/
+
+(function(){
+  // Replace with your Firebase config (or use the one below)
+  const firebaseConfig = {
+    apiKey: "AIzaSyAJM8JYnc72moeA4KbXp6SIQaTwVDXLOi4",
+    authDomain: "austek-india.firebaseapp.com",
+    projectId: "austek-india",
+    storageBucket: "austek-india.firebasestorage.app",
+    messagingSenderId: "592682307409",
+    appId: "1:592682307409:web:06b722cd6cf0ce4baf8d70",
+    measurementId: "G-LJKEB6J5VX"
+  };
+
+  // init firebase app safely (avoid multiple inits)
+  try { if (!firebase.apps.length) firebase.initializeApp(firebaseConfig); } catch(e) { console.warn('firebase init', e); }
+
+  const auth = firebase.auth();
+
+  const stepsEl = document.getElementById('steps');
+  const noteEl = document.getElementById('note');
+
+  function setStep(n, state){
+    // state: 'active', 'done', or undefined
+    const node = stepsEl.querySelector('.step[data-step="'+n+'"]');
+    if(!node) return;
+    node.classList.remove('active','done');
+    if(state) node.classList.add(state);
+  }
+
+  // Progress timeline: animate step activation
+  async function animateProgress(thenDo){
+    // 1 -> 2 -> 3 with small delays, unless authentication resolves earlier
+    setStep(1,'active'); noteEl.textContent = 'Verifying credentials...';
+    await delay(700);
+    if (await thenDo()) return;
+    setStep(1,'done'); setStep(2,'active'); noteEl.textContent = 'Establishing connection...';
+    await delay(900);
+    if (await thenDo()) return;
+    setStep(2,'done'); setStep(3,'active'); noteEl.textContent = 'Ensuring details & permissions...';
+    await delay(900);
+    if (await thenDo()) return;
+    setStep(3,'done'); noteEl.textContent = 'Finalizing...';
+    await delay(600);
+    await thenDo(); // final attempt
+  }
+
+  function delay(ms){ return new Promise(res=>setTimeout(res,ms)); }
+
+  // checkAuth returns a Promise that resolves to true if we've decided to redirect already.
+  // Implement a timeout guard: if auth not resolved in ~5s, treat as not logged in.
+  let redirected = false;
+  async function checkAuthAndRedirect(){
+    if (redirected) return true;
+    // Quick check for cached user
+    const current = auth.currentUser;
+    if (current) {
+      redirectTo('/adxp.html');
+      return true;
+    }
+    // Wait for onAuthStateChanged once (with a short timeout)
+    const got = await new Promise(resolve => {
+      const t = setTimeout(()=> resolve(null), 4300);
+      const off = auth.onAuthStateChanged(user => {
+        clearTimeout(t);
+        off();
+        resolve(user || null);
+      });
+    });
+    if (got) {
+      redirectTo('/adxp.html');
+      return true;
+    } else {
+      redirectTo('/adxpx.html');
+      return true;
+    }
+  }
+
+  function redirectTo(path){
+    if (redirected) return;
+    redirected = true;
+    // small graceful delay to let final animation settle
+    setTimeout(() => {
+      // use location.replace so back button won't go back to this landing page
+      window.location.replace(path);
+    }, 200);
+  }
+
+  // Start progress animation and polling of auth concurrently
+  (async function run(){
+    // race: animateProgress will repeatedly call checkAuthAndRedirect until it returns true
+    await animateProgress(checkAuthAndRedirect);
+    // safety: if not redirected by now, call once more and ensure redirect
+    if (!redirected) {
+      await checkAuthAndRedirect();
+    }
+  })();
+
+  // also set a hard maximum: if nothing determined in 8s, send to /adxpl.html
+  setTimeout(()=>{
+    if (!redirected) redirectTo('/adxpx.html');
+  }, 8000);
+})();
+</script>
+</body>
+</html>

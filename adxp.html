@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1.0,viewport-fit=cover" />
+<title>AUSTEK INDIA PORTAL</title>
+  <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+
+<!-- Firebase 8 -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
+
+<!-- Chart.js (optional, used for small charts) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+
+<style>
+/* ======================= THEME & LAYOUT ======================= */
+.hidden {
+  display:none;
+}
+button {
+  outline:none;
+  border:none;
+  background:none;
+}
+.icx {
+  font-size:22px;
+  padding:5px 0px;
+}
+:root{
+  --bg:#f6f7fb;
+  --panel:#ffffff;
+  --muted:#6e7287;
+  --text:#0e1133;
+  --accent:#4733AB;
+  --accent2:#241C38;
+  --danger:#ff5a6e;
+  --glass:rgba(14,17,51,0.06);
+  --shadow-lg:0 24px 48px rgba(14,17,51,0.08);
+  --shadow-sm:0 8px 20px rgba(14,17,51,0.06);
+  --radius:14px;
+  --header-h:72px;
+  --footer-h:72px;
+  --gutter:12px;
+  --max-w:980px;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.btn-ghost, .btn, tr button {background:#120537;color:#fff;border:0;outline:none;border-radius: 6px;padding:10px 10px;}
+/* Full-screen anchored overlay (mobile-first) */
+html,body{height:100%;margin:0;padding:0;background:var(--bg);color:var(--text);overflow:hidden}
+*{box-sizing:border-box}
+
+/* Center container */
+.mobile-shell{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:env(safe-area-inset-top,12px) env(safe-area-inset-right,12px) env(safe-area-inset-bottom,12px) env(safe-area-inset-left,12px);
+  background:linear-gradient(180deg,var(--bg),#f0f2f8);
+}
+  
+/* main container */
+.container{
+  width:100%;
+  max-width:var(--max-w);
+  height:calc(100vh - 24px);
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  align-items:center;
+  padding:10px;
+}
+
+/* header */
+.header{
+  width:100%;
+  min-height:var(--header-h);
+  height:var(--header-h);
+  display:flex;
+  gap:12px;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px;
+  border-radius:var(--radius);
+  background:linear-gradient(180deg,#fff,#fbfbfd);
+  border:1px solid rgba(14,17,51,0.04);
+  box-shadow:var(--shadow-sm);
+}
+.brand{display:flex;gap:0px;align-items:center;min-width:0;flex:1 1 auto}
+.brand img{
+  width:56px;height:56px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--accent2));flex:0 0 auto
+}
+.brand .title{font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 140px)}
+.brand .sub{font-size:12px;color:var(--muted)}
+
+.header-right{display:flex;gap:10px;align-items:center;flex:0 0 auto}
+.welcome{display:flex;flex-direction:column;align-items:flex-start;min-width:120px;max-width:220px;overflow:hidden}
+.welcome .name{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.welcome .status{font-size:12px;color:var(--muted)}
+.avatar{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--accent2),var(--accent));font-weight:900;flex:0 0 auto;overflow:hidden}
+.btn-signout{border-radius:8px;padding:8px 10px;font-size:13px;border:1px solid rgba(14,17,51,0.06);background:transparent;color:var(--muted);}
+
+/* search/login card */
+.controls-card{width:100%;padding:12px;border-radius:12px;background:var(--panel);border:1px solid rgba(14,17,51,0.03);box-shadow:var(--shadow-sm)}
+.controls-row{display:flex;gap:10px;align-items:center}
+.input{padding:12px 14px;border-radius:12px;border:1px solid var(--glass);background:linear-gradient(180deg,#fff,#fbfbfd);font-size:14px;color:var(--text);outline:none}
+.search{flex:1 1 auto;min-width:0}
+.small-muted{color:var(--muted);font-size:13px}
+
+/* content area scrolls internally */
+.content{width:100%;flex:1 1 auto;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:12px;align-items:center}
+
+/* card default */
+.card{width:100%;background:var(--panel);border-radius:12px;padding:12px;box-shadow:var(--shadow-sm);border:1px solid rgba(14,17,51,0.03);box-sizing:border-box}
+
+/* Dashboard metrics and quick grid */
+.metrics{display:flex;gap:12px;width:100%;box-sizing:border-box}
+.metric{flex:1 1 0;padding:12px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfbfd);border:1px solid rgba(14,17,51,0.03);display:flex;flex-direction:column;gap:6px}
+.metric .label{color:var(--muted);font-size:13px}
+.metric .value{font-weight:900;font-size:20px}
+
+.quick-grid{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.quick-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;border-radius:10px;background:#fff;border:1px solid rgba(14,17,51,0.03);text-align:center}
+
+/* table area */
+.table-wrap{width:100%;border-radius:10px;overflow:auto;max-width:100%;box-sizing:border-box}
+.table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:0;font-size:14px}
+.table thead th{position:sticky;top:0;background:var(--panel);padding:12px;text-align:left;color:var(--muted);font-weight:800;border-bottom:1px solid rgba(14,17,51,0.04)}
+.table th,.table td{padding:10px 12px;border-bottom:1px solid rgba(14,17,51,0.04);vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col-photo{width:64px;min-width:48px}
+.col-name{width:220px;min-width:120px}
+.col-email{width:240px;min-width:140px}
+.col-role{width:110px;min-width:80px}
+.col-date{width:120px;min-width:90px}
+.col-status{width:110px;min-width:82px}
+.col-actions{width:220px;min-width:140px}
+.table td.col-photo{display:flex;align-items:center;justify-content:center;padding:8px;white-space:normal}
+
+/* actions */
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.actions button{padding:8px 10px;border-radius:8px;font-weight:700;font-size:13px;min-width:56px;border:1px solid rgba(14,17,51,0.06);background:transparent;box-sizing:border-box;color:black}
+.actions .btn-danger{background:linear-gradient(90deg,var(--danger),#ff7b85);color:#fff;border:0}
+.actions .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border:0}
+
+/* responsive: stacked list when very narrow */
+@media (max-width:460px){
+  .table{display:block}
+  .table thead{display:none}
+  .table tbody{display:flex;flex-direction:column;gap:10px;padding:8px}
+  .table tr{display:flex;flex-direction:column;padding:12px;border-radius:10px;background:#fff;border:1px solid rgba(14,17,51,0.03)}
+  .table td{display:flex;justify-content:space-between;padding:8px 6px;border-bottom:0;white-space:normal}
+  .col-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+  .brand .title{max-width:calc(100% - 160px);font-size:16px}
+  .welcome .name{font-size:13px}
+  .logo{width:48px;height:48px}
+}
+
+/* modal */
+.modal-backdrop{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(rgba(14,17,51,0.25),rgba(14,17,51,0.35));z-index:120000}
+.modal{width:60%;max-width:60%;background:var(--panel);border-radius:12px;padding:16px;border:1px solid rgba(14,17,51,0.04);box-shadow:var(--shadow-lg)}
+.modal h3{margin:0;font-size:18px}
+.modal p{color:var(--muted);margin-top:8px}
+.modal .row{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px}
+
+/* toast */
+#toastRoot{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:130000}
+
+/* desktop: hide main overlay */
+@media(min-width:720px){ .mobile-shell{display:none} .desktop-replace{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);font-family:Inter,system-ui,Segoe UI,Roboto,Arial} }
+#authControls input {
+  max-width:37.5%;
+}
+
+</style>
+</head>
+<body>
+<div class="mobile-shell" id="mobileShell">
+  <div class="container" role="application" aria-label="Austek admin panel">
+    <!-- Header -->
+    <header class="header" id="header">
+      <div class="brand">
+        
+          <img src="android-chrome-512x512.png" alt="" />
+      
+        <div>
+          <div class="title" id="brandTitle">AUSTEK</div>
+          <div class="sub"></div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="welcome">
+          <div class="name" id="welcomeMsg"></div>
+          <div class="status small-muted" id="onlineStatus">Offline</div>
+        </div>
+        <div class="avatar" id="curAvatar" style="display:none;">A</div>
+        <button id="signOutBtn" class="btn-signout">Sign out</button>
+      </div>
+    </header>
+
+    <!-- Search / Auth Card -->
+    <div class="controls-card card">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="controls-row">
+          <input id="globalSearch" class="input search" placeholder="Search users, orderId, contact..." />
+          <button id="searchBtn" class="btn btn-primary">Search</button>
+        </div>
+        <div id="authControls" style="display:flex;gap:8px;align-items:center">
+          <input id="loginEmail" placeholder="admin email" class="input" style="flex:2" />
+          <input id="loginPass" placeholder="password" type="password" class="input" style="flex:1" />
+          <button id="loginBtn" class="btn btn-primary">Sign In</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content area -->
+    <main class="content" id="contentArea" tabindex="0">
+
+      <!-- Dashboard -->
+      <section id="dashboardSection" class="card" aria-labelledby="dashboardHeading">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 id="dashboardHeading" style="margin:0">Dashboard</h3>
+          <div class="small-muted">Panel</div>
+        </div>
+
+        <div style="margin-top:12px" class="metrics">
+          <div class="metric">
+            <div class="label">Users</div>
+            <div class="value" id="userTotal">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">B2B Orders</div>
+            <div class="value" id="orderTotal">0</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="card" >
+          <div style="font-weight:900">Live & Health</div>
+          <div style="display:flex;gap:12px;margin-top:10px;align-items:center">
+            <div class="small-muted">Live (5m)</div><div id="liveViewers" style="font-weight:800">0</div>
+            <div class="small-muted">Visitors (24h)</div><div id="vis24" style="font-weight:800">0</div>
+            <div style="margin-left:auto" class="small-muted">Server ping: <span id="serverPing">—</span></div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="quick-grid">
+          <button class="quick-card" data-collection="warranty" id="qWarranty">
+            <div class="icx bx bx-heart">
+              
+            <div style="font-weight:800">Warranty</div><div class="small-muted">Claims</div>
+          </button>
+
+          <button class="quick-card" data-collection="b2b_orders" id="qOrders">
+            <div class="icx bx bx-box">
+              
+            <div style="font-weight:800">Orders</div><div class="small-muted">B2B</div>
+          </button>
+
+          <button class="quick-card" data-collection="contact" id="qContact">
+            <div class="icx bx bx-chat">
+              
+            <div style="font-weight:800">Contact</div><div class="small-muted">Messages</div>
+          </button>
+
+          <button class="quick-card" data-collection="users" id="qUsers">
+            <div class="icx bx bx-user">
+              
+            
+            <div style="font-weight:800">Admin</div><div class="small-muted">Accounts</div>
+          </button>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <h4 style="margin:0">Visitors (30 days)</h4>
+          <div style="height:120px;margin-top:8px"><canvas id="visitorsChart" style="width:100%;height:120px"></canvas></div>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <h4 style="margin:0">Recent activity</h4>
+          <div id="recentActivity" style="max-height:180px;overflow:auto;margin-top:8px"></div>
+        </div>
+      </section>
+
+      <!-- Users -->
+      <section id="usersSection" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Users</h3>
+          <div style="display:flex;gap:8px">
+            <button id="refreshUsersBtn" class="btn btn-ghost">Refresh</button>
+            <button id="createUserBtn" class="btn btn-primary">Create</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="table-wrap">
+          <table id="usersTable" class="table" aria-label="Users table">
+            <thead><tr>
+              <th class="col-photo">Photo</th>
+              <th class="col-name">Name</th>
+              <th class="col-email">Email</th>
+              <th class="col-role">Role</th>
+              <th class="col-date">Since</th>
+              <th class="col-status">Status</th>
+              <th class="col-actions">Actions</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Database -->
+      <section id="databaseSection" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Database — <span id="collectionTitle">—</span></h3>
+          <div style="display:flex;gap:8px">
+            <button id="createDocBtn" class="btn btn-primary">Create</button>
+            <button id="exportCollectionBtn" class="btn btn-ghost">Export</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="col-btn btn btn-ghost" data-collection="warranty">warranty</button>
+            <button class="col-btn btn btn-ghost" data-collection="b2b_orders">b2b_orders</button>
+            <button class="col-btn btn btn-ghost" data-collection="contact">contact</button>
+            <button class="col-btn btn btn-ghost" data-collection="stores">stores</button>
+            <button class="col-btn btn btn-ghost" data-collection="users">users</button>
+            <button class="col-btn btn btn-ghost" data-collection="admins">admins</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="table-wrap">
+          <table id="collectionTable" class="table"><thead></thead><tbody></tbody></table>
+        </div>
+      </section>
+
+      <!-- Admins -->
+      <section id="adminsSection" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Admins</h3>
+          <div style="display:flex;gap:8px">
+            <button id="openCreateAdmin" class="btn btn-primary">Create Admin</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="table-wrap">
+          <table id="adminTable" class="table">
+            <thead><tr><th class="col-photo">Photo</th><th class="col-name">Name</th><th class="col-email">Email</th><th class="col-role">Role</th><th class="col-actions">Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Analytics -->
+      <section id="analyticsSection" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Analytics</h3>
+          <div style="display:flex;gap:8px;align-items:center"><button id="manualAnalyticsRefresh" class="btn btn-primary">Refresh</button><div class="small-muted">Auto daily refresh</div></div>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <h4 style="margin:0">Collections trend</h4>
+          <div style="height:120px;margin-top:8px"><canvas id="collectionsTrendChart" style="width:100%;height:120px"></canvas></div>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <h4 style="margin:0">Server ping (24h)</h4>
+          <div class="small-muted">Last: <span id="lastPing">—</span> | Avg (24h): <span id="avgPing24">—</span> ms</div>
+          <div style="height:120px;margin-top:8px"><canvas id="pingChart" style="width:100%;height:120px"></canvas></div>
+        </div>
+      </section>
+
+      <!-- Logs -->
+      <section id="logsSection" class="card hidden">
+        <h3 style="margin:0">Logs</h3>
+        <div id="logsList" style="margin-top:12px;max-height:420px;overflow:auto;padding:8px"></div>
+      </section>
+
+      <!-- Settings -->
+      <section id="settingsSection" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Settings</h3>
+          <div class="small-muted">Health & controls</div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button id="runPingNow" class="btn btn-primary">Ping Now</button>
+          <button id="exportVisitsCSV" class="btn btn-ghost">Export Visitors CSV</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- bottom nav with icons -->
+    <nav style="width:100%;display:flex;justify-content:center">
+      <div style="width:94%;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);box-shadow:var(--shadow-sm)">
+        <button class="nav-btn active" data-go="dashboardSection" title="Dashboard" aria-label="Dashboard">
+          <div class="icx bx bx-home">
+            
+          </div>
+        </button>
+        <button class="nav-btn" data-go="usersSection" title="Users" aria-label="Users">
+          <div class="icx bx bx-user">
+            
+        </button>
+        <button class="nav-btn" data-go="databaseSection" title="DB" aria-label="DB">
+          <div class="icx bx bx-server">
+            
+        </button>
+        <button class="nav-btn" data-go="analyticsSection" title="Stats" aria-label="Analytics">
+          <div class="icx bx bx-chart">
+            
+        </button>
+        <button class="nav-btn" data-go="settingsSection" title="Srv" aria-label="Settings">
+          <div class="icx bx bx-cog">
+            
+        </button>
+      </div>
+    </nav>
+  </div>
+</div>
+
+<div class="desktop-replace hidden">Open this overlay on a mobile device for the intended UI.</div>
+
+<!-- Modal root and toast root -->
+<div id="modalRoot" class="hidden"></div>
+<div id="toastRoot"></div>
+
+<!-- Confirm modal helper (inserted by JS) -->
+
+<script>
+/* ======================= JS: FULL PANEL (mobile) ======================= */
+/* Replace with your firebase config or leave as-is if you want the one pasted earlier */
+const firebaseConfig = {
+  apiKey: "AIzaSyAJM8JYnc72moeA4KbXp6SIQaTwVDXLOi4",
+  authDomain: "austek-india.firebaseapp.com",
+  projectId: "austek-india",
+  storageBucket: "austek-india.firebasestorage.app",
+  messagingSenderId: "592682307409",
+  appId: "1:592682307409:web:06b722cd6cf0ce4baf8d70",
+  measurementId: "G-LJKEB6J5VX"
+};
+
+if (!window.__AUSTEK_FINAL_LOADED) {
+  window.__AUSTEK_FINAL_LOADED = true;
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+  const storage = firebase.storage();
+
+  // Helpers
+  const $ = (s, root=document) => root.querySelector(s);
+  const $$ = (s, root=document) => Array.from(root.querySelectorAll(s));
+  function escapeHtml(s=''){ return String(s===undefined? '': s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c])); }
+  function toast(msg, opts={timeout:3000}) {
+    const root = $('#toastRoot');
+    if(!root) return console.log(msg);
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.style.padding='10px 12px'; el.style.borderRadius='10px'; el.style.background='linear-gradient(180deg,#fff,#fbfbfd)';
+    el.style.border='1px solid rgba(14,17,51,0.04)'; el.style.boxShadow='0 8px 30px rgba(14,17,51,0.06)';
+    el.style.fontWeight='700'; el.textContent = msg;
+    root.appendChild(el);
+    if (opts.timeout) setTimeout(()=> el.remove(), opts.timeout);
+  }
+
+  // Create confirm modal once
+  function createConfirmModal() {
+    if ($('#__confirm_modal')) return;
+    const div = document.createElement('div');
+    div.id='__confirm_modal';
+    div.className='modal-backdrop hidden';
+    
+    div.innerHTML = `<div class="modal" role="dialog" aria-modal="true"  aria-labelledby="__confirm_title">
+      <h3 id="__confirm_title">Confirm</h3>
+      <p id="__confirm_body">Are you sure?</p>
+      <div class="row">
+        <button id="__confirm_cancel" class="btn btn-ghost">Cancel</button>
+        <button id="__confirm_ok" class="btn btn-danger">Delete</button>
+      </div>
+    </div>`;
+    document.body.appendChild(div);
+    $('#__confirm_cancel').addEventListener('click', ()=> upx(div))
+    return;
+  }
+function upx(x) {
+  
+  x.classList.remove("modal-backdrop")
+  x.classList.add("hidden")
+  
+}
+
+  async function showDeleteConfirm({title='Confirm', body='Are you sure?', onConfirm=async()=>{}}) {
+    createConfirmModal()
+    const root = $('#__confirm_modal');
+    
+  root.classList.add("modal-backdrop")
+  root.classList.remove("hidden")
+  
+    if (!root) return;
+    $('#__confirm_title').textContent = title;
+    $('#__confirm_body').textContent = body;
+    root.classList.remove('hidden');
+    const ok = $('#__confirm_ok');
+    const cancel = $('#__confirm_cancel');
+
+    const cleanup = ()=> { ok.removeEventListener('click', okHandler); cancel.removeEventListener('click', cancelHandler); root.classList.add('hidden'); };
+    const okHandler = async ()=> { try { await onConfirm(); } catch(e){ console.error(e); toast('Action failed'); } finally { cleanup(); } };
+    const cancelHandler = ()=> cleanup();
+    ok.addEventListener('click',
+    ()=> {okHandler();upx(root)})
+    
+    cancel.addEventListener('click', cancelHandler);
+  }
+
+  // Avatar helper creates element (img or initial)
+  function makeAvatar(name, url, size=40){
+    const wrap = document.createElement('div');
+    wrap.style.width = size+'px'; wrap.style.height = size+'px'; wrap.style.borderRadius = '10px';
+    wrap.style.display='grid'; wrap.style.placeItems='center'; wrap.style.overflow='hidden';
+    wrap.style.background='linear-gradient(135deg,var(--accent2),var(--accent))';
+    wrap.style.color='#fff'; wrap.style.fontWeight='900';
+    if (url) {
+      const img = document.createElement('img'); img.src = url; img.style.width='100%'; img.style.height='100%'; img.style.objectFit='cover';
+      img.onerror = ()=> { img.remove(); wrap.textContent = (name && name[0])?name[0].toUpperCase():'A'; };
+      wrap.appendChild(img);
+    } else {
+      wrap.textContent = (name && name[0])?name[0].toUpperCase():'A';
+    }
+    return wrap;
+  }
+
+  // role normalization
+  const allowedRoles = ['ceo','cto','dmo','cmo','staff'];
+  function normalizeRole(r){ r = (r||'').toString().toLowerCase().trim(); return allowedRoles.includes(r)? r : 'user'; }
+
+  // global state
+  window.currentUser = null;
+  const unsub = { users:null, admins:null, logs:null, collection:null, totals:{}, visitsInterval:null, pingInterval:null };
+  let currentCollection = null;
+
+  // UI utilities
+  function showSection(id){
+    $$('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.go===id));
+    const sections = ['dashboardSection','usersSection','databaseSection','adminsSection','analyticsSection','logsSection','settingsSection'];
+    sections.forEach(s=> { const el = $('#'+s); if (el) el.classList.toggle('hidden', s!==id); });
+    // if id is databaseSection but no collection selected, show note
+    if (id === 'databaseSection') { if (!currentCollection) $('#collectionTitle').textContent = '—'; }
+    const sa = document.querySelector('.content'); if (sa) sa.scrollTop=0;
+  }
+
+  // nav wiring
+  $$('.nav-btn').forEach(b => b.addEventListener('click', ()=> showSection(b.dataset.go)));
+
+  // auth controls
+  function updateOnline(){ const el = $('#onlineStatus'); if (el) el.textContent = navigator.onLine ? 'Online' : 'Offline'; }
+  window.addEventListener('online', updateOnline); window.addEventListener('offline', updateOnline); updateOnline();
+
+  $('#loginBtn').addEventListener('click', async ()=>{
+    const e = ($('#loginEmail')||{value:''}).value.trim(), p = ($('#loginPass')||{value:''}).value;
+    if (!e || !p) { toast('Enter email & password'); return; }
+    try { await auth.signInWithEmailAndPassword(e,p); toast('Signed in'); } catch(err){ toast('Sign-in failed: '+(err && err.message? err.message: err)); }
+  });
+
+  $('#signOutBtn').addEventListener('click', ()=> auth.signOut().then(()=> toast('Signed out')).catch(e=> toast('Sign-out failed')));
+
+  // write log helper
+  async function writeLog(action, details={}){
+    try { await db.collection('logs').add({ action, details, actor: window.currentUser ? window.currentUser.email : 'anon', ts: firebase.firestore.FieldValue.serverTimestamp() }); } catch(e){}
+  }
+
+  // attach totals listeners (counts)
+  function attachTotals(){
+    ['users','warranty','b2b_orders','contact','stores'].forEach(col=>{
+      db.collection(col).onSnapshot(snap=>{ unsub.totals[col] = snap.size || 0; renderTotals(); }, e=>console.warn('totals error', e));
+    });
+  }
+  function renderTotals(){ $('#userTotal').textContent = unsub.totals.users || 0; $('#orderTotal').textContent = unsub.totals.b2b_orders || 0; renderCollectionsTrend(); }
+
+  // charts (graceful)
+  let visitorsChart=null, multiVisitorsChart=null, collectionsTrendChart=null, pingChart=null;
+  async function buildVisitorsAnalytics(){
+    try {
+      const now = new Date();
+      const start30 = new Date(now.getTime() - 30*24*60*60*1000);
+      const snaps = await db.collection('visits').where('ts','>=', firebase.firestore.Timestamp.fromDate(start30)).get().catch(()=>({docs:[]}));
+      const buckets={};
+      snaps.docs.forEach(d=>{ const ts = d.data().ts && d.data().ts.toDate ? d.data().ts.toDate() : new Date(); const key = ts.getFullYear()+'-'+(ts.getMonth()+1)+'-'+ts.getDate(); buckets[key] = (buckets[key]||0)+1; });
+      const labels=[], data=[];
+      for (let i=29;i>=0;i--){ const day = new Date(now.getFullYear(), now.getMonth(), now.getDate()-i); const key = day.getFullYear()+'-'+(day.getMonth()+1)+'-'+day.getDate(); labels.push((day.getMonth()+1)+'/'+day.getDate()); data.push(buckets[key]||0); }
+      const elem = document.getElementById('visitorsChart');
+      if (elem && elem.getContext) {
+        const ctx = elem.getContext('2d');
+        if (visitorsChart) { visitorsChart.data.labels = labels; visitorsChart.data.datasets[0].data = data; visitorsChart.update(); }
+        else visitorsChart = new Chart(ctx, {type:'line', data:{labels, datasets:[{label:'Visitors', data, borderColor:'#6f52ff', backgroundColor:'rgba(111,82,255,0.08)', fill:true}]}, options:{responsive:true, maintainAspectRatio:false}});
+      }
+      $('#vis24').textContent = data.slice(-1).reduce((a,b)=>a+b,0) || 0;
+    } catch(e){ console.warn(e); }
+  }
+
+  async function buildPingChart(){
+    try {
+      const now = new Date(); const since = new Date(now.getTime() - 24*60*60*1000);
+      const snap = await db.collection('pings').where('ts','>=', firebase.firestore.Timestamp.fromDate(since)).orderBy('ts','asc').get().catch(()=>({docs:[]})); const labels=[], data=[];
+      snap.docs.forEach(d=>{ const p = d.data(); const t = p.ts && p.ts.toDate ? p.ts.toDate() : new Date(); labels.push(t.getHours()+':'+('0'+t.getMinutes()).slice(-2)); data.push(p.ms||0); });
+      $('#lastPing').textContent = data.length ? (data[data.length-1] + ' ms') : '—';
+      const avg = data.length ? Math.round(data.reduce((a,b)=>a+b,0)/data.length) : '—'; $('#avgPing24').textContent = avg;
+      const el = document.getElementById('pingChart'); if (!el || !el.getContext) return;
+      const ctx = el.getContext('2d');
+      if (pingChart) { pingChart.data.labels = labels; pingChart.data.datasets[0].data = data; pingChart.update(); }
+      else pingChart = new Chart(ctx, {type:'line', data:{labels, datasets:[{label:'ms', data, borderColor:'#6f52ff', fill:false}]}, options:{responsive:true, maintainAspectRatio:false}});
+    } catch(e){ console.warn(e); }
+  }
+
+  function renderCollectionsTrend(){
+    try {
+      const labels = ['users','warranty','b2b_orders','contact','stores'];
+      const data = labels.map(l => unsub.totals[l] || 0);
+      const el = document.getElementById('collectionsTrendChart'); if(!el || !el.getContext) return;
+      const ctx = el.getContext('2d');
+      if (collectionsTrendChart) { collectionsTrendChart.data.datasets[0].data = data; collectionsTrendChart.update(); }
+      else collectionsTrendChart = new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Counts', data, backgroundColor:['#6f52ff','#b89bff','#8fa7ff','#9ef3c3','#ffc27a']}]}, options:{responsive:true, maintainAspectRatio:false}});
+    } catch(e){ console.warn(e); }
+  }
+
+  // attach logs listener
+  function attachLogs(){
+    if (unsub.logs) return;
+    unsub.logs = db.collection('logs').orderBy('ts','desc').limit(500).onSnapshot(snap=>{
+      const out = $('#logsList'); if(!out) return; out.innerHTML = '';
+      snap.forEach(d => {
+        const dt = d.data()||{}; const t = dt.ts && dt.ts.toDate ? dt.ts.toDate() : new Date();
+        const node = document.createElement('div'); node.style.padding='8px'; node.style.borderBottom='1px dashed rgba(14,17,51,0.04)';
+        node.innerHTML = `<strong>${escapeHtml(dt.action||'—')}</strong><div class="small-muted">${escapeHtml(dt.actor||'—')} • ${escapeHtml(t.toLocaleString())}</div><pre style="white-space:pre-wrap">${escapeHtml(JSON.stringify(dt.details||{},null,2))}</pre>`;
+        out.appendChild(node);
+      });
+    }, e=> console.warn('logs listener', e));
+  }
+
+  // attach recent activity
+  function attachRecent(){
+    if (unsub.recent) return;
+    unsub.recent = db.collection('logs').orderBy('ts','desc').limit(50).onSnapshot(snap=>{
+      const out = $('#recentActivity'); if(!out) return; out.innerHTML = '';
+      snap.forEach(d=>{
+        const dt = d.data()||{}; const t = dt.ts && dt.ts.toDate ? dt.ts.toDate() : new Date();
+        const el = document.createElement('div'); el.style.padding='8px'; el.style.borderBottom='1px dashed rgba(14,17,51,0.04)';
+        el.innerHTML = `<strong>${escapeHtml(dt.action||'—')}</strong><div class="small-muted">${escapeHtml(dt.actor||'—')} • ${escapeHtml(t.toLocaleString())}</div>`;
+        out.appendChild(el);
+      });
+    }, e=> console.warn('recent', e));
+  }
+
+  // attach users listener
+  function attachUsers(){
+    if (unsub.users) return;
+    unsub.users = db.collection('users').orderBy('name').onSnapshot(snap=>{
+      const tbody = $('#usersTable tbody'); if(!tbody) return; tbody.innerHTML = '';
+      snap.forEach(doc => { tbody.appendChild(renderUserRow(doc)); });
+    }, e=> console.warn('users snap', e));
+  }
+  function detachUsers(){ if (unsub.users) { unsub.users(); unsub.users = null; } }
+
+  // attach admins listener
+  function attachAdmins(){
+    if (unsub.admins) return;
+    unsub.admins = db.collection('admins').orderBy('createdAt','desc').onSnapshot(snap=>{
+      const tbody = $('#adminTable tbody'); if(!tbody) return; tbody.innerHTML='';
+      snap.forEach(doc => {
+        const a = doc.data()||{};
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="col-photo"></td><td>${escapeHtml(a.name||'—')}</td><td>${escapeHtml(a.email||'—')}</td><td>${escapeHtml(a.role||'—')}</td><td class="col-actions"></td>`;
+        const photoCell = tr.cells[0]; photoCell.appendChild(makeAvatar(a.name||a.email||'Admin', a.photoURL||a.photo||null, 40));
+        const act = tr.querySelector('.col-actions');
+        const view = document.createElement('button'); view.className=''; view.textContent='View'; view.addEventListener('click', ()=> showAdminView(doc.id, a));
+        act.appendChild(view);
+        tbody.appendChild(tr);
+      });
+    }, e=> console.warn('admins listener', e));
+  }
+  function detachAdmins(){ if (unsub.admins) { unsub.admins(); unsub.admins = null; } }
+
+  // render single user row (DocumentSnapshot)
+  function renderUserRow(docSnap){
+    const doc = docSnap.data(); const id = docSnap.id;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+    <div style="display:flex;justify-content:space-evenly;">
+    <div class="col-photo"></div><div style="margin-top:10px" class="col-name"><strong>${escapeHtml(doc.name||'—')}</strong></div>
+    </div>
+    <td class="col-email">${escapeHtml(doc.email||'—')}</td><td class="col-role" style="text-transform:uppercase;color:red;">${escapeHtml(normalizeRole(doc.role||'user'))}</td><td class="col-date">${(doc.createdAt && doc.createdAt.toDate)? escapeHtml(doc.createdAt.toDate().toLocaleDateString()) : '-'}</td><td class="col-status">${doc.banned?'<span style="color:#ff8b8b">Banned</span>':(doc.disabled?'<span style="color:#bfb7e8">Disabled</span>':'<span style="color:#2bbf8a">Active</span>')}</td><td class="col-actions"><div class="actions"></div></td>`;
+    const photoCell = tr.querySelector('.col-photo');
+    photoCell.appendChild(makeAvatar(doc.name || doc.email || 'U', doc.photoURL || doc.photo || null, 40));
+    const actions = tr.querySelector('.actions');
+
+    // Buttons according to permissions
+    const makeBtn = (txt, cls='') => { const b = document.createElement('button'); b.textContent = txt; if (cls) b.className = cls; return b; };
+
+    const view = makeBtn('View'); view.addEventListener('click', ()=> showUserView(id, doc));
+    actions.appendChild(view);
+
+    // Only non-staff get management actions
+    if (window.currentUser && !['staff'].includes(window.currentUser.role)) {
+      const reset = makeBtn('Reset PW'); reset.addEventListener('click', ()=> {
+        if (!doc.email) return toast('No email'); auth.sendPasswordResetEmail(doc.email).then(()=>{ toast('Reset email sent'); writeLog('password_reset_requested',{email:doc.email}); }).catch(e=> toast('Reset failed'));
+      });
+      actions.appendChild(reset);
+
+      const ban = makeBtn(doc.banned ? 'Unban':'Ban'); ban.addEventListener('click', ()=> {
+        db.collection('users').doc(id).update({ banned: !doc.banned }).then(()=> toast((doc.banned?'Unbanned':'Banned') + ' ' + (doc.name||doc.email))).catch(e=> toast('Action failed'));
+      });
+      actions.appendChild(ban);
+
+      const disable = makeBtn(doc.disabled ? 'Enable' : 'Disable'); disable.addEventListener('click', ()=> {
+        db.collection('users').doc(id).update({ disabled: !doc.disabled }).then(()=> toast((doc.disabled?'Enabled':'Disabled') + ' ' + (doc.name||doc.email))).catch(e=> toast('Action failed'));
+      });
+      actions.appendChild(disable);
+
+      // Edit
+      const edit = makeBtn('Edit'); edit.addEventListener('click', ()=> showUserEdit(id, doc));
+      actions.appendChild(edit);
+
+      // Delete uses confirm modal
+      const del = makeBtn('Delete','btn-danger'); del.addEventListener('click', ()=> {
+        showDeleteConfirm({ title:'Delete user?', body:`Delete user ${doc.name || doc.email || id}? This cannot be undone.`, onConfirm: async ()=> {
+          await db.collection('users').doc(id).delete();
+          toast('Deleted');
+          writeLog('delete_user',{id});
+        }});
+      });
+      actions.appendChild(del);
+    }
+
+    // staff role: show only view
+    if (window.currentUser && window.currentUser.role === 'staff') {
+      // hide all except first (view)
+      Array.from(actions.children).forEach((b,i)=>{ if(i!==0) b.style.display='none'; });
+    }
+
+    return tr;
+  }
+
+  // show user view/edit modals
+  function showUserView(id, data){
+    const fields = [
+      { name:'name', label:'Full name', type:'text', value:data.name||'' },
+      { name:'email', label:'Email', type:'text', value:data.email||'' },
+      { name:'role', label:'Role', type:'select', value:normalizeRole(data.role||'user'), options:[{value:'ceo',label:'ceo'},{value:'cto',label:'cto'},{value:'dmo',label:'dmo'},{value:'cmo',label:'cmo'},{value:'staff',label:'staff'},{value:'user',label:'user'}] }
+    ];
+    showModal('View user', fields, async (vals)=> {
+      if (!window.currentUser) return toast('Not allowed');
+      if (!['ceo','cto'].includes(window.currentUser.role)) return toast('Only ceo/cto can edit');
+      await db.collection('users').doc(id).update({ name:vals.name, email:vals.email, role:vals.role, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      toast('Saved'); writeLog('edit_user',{uid:id});
+    }, {width:560});
+  }
+
+  function showUserEdit(id, data){
+    showUserView(id, data); // uses same modal with save enabled
+  }
+
+  // Admin view/edit and photo upload
+  function showAdminView(id, data){
+    // admin detail modal with photo upload
+    const fields = [
+      { name:'name', label:'Name', type:'text', value:data.name||'' },
+      { name:'email', label:'Email', type:'text', value:data.email||'' },
+      { name:'role', label:'Role', type:'select', value:normalizeRole(data.role||'staff'), options:[{value:'ceo',label:'ceo'},{value:'cto',label:'cto'},{value:'dmo',label:'dmo'},{value:'cmo',label:'cmo'},{value:'staff',label:'staff'}] }
+    ];
+    showModal('Admin details', fields, async (vals, formRoot)=> {
+      if (!window.currentUser) return toast('Not allowed'); if (!['ceo','cto'].includes(window.currentUser.role)) return toast('Only ceo/cto can edit admins');
+      // handle photo file input if present
+      const fileInput = formRoot.querySelector('input[type="file"][name="admin_photo"]');
+      let photoURL = data.photoURL || data.photo || null;
+      if (fileInput && fileInput.files && fileInput.files[0]) {
+        const f = fileInput.files[0];
+        const ref = storage.ref().child(`admin_photos/${Date.now()}_${f.name}`);
+        const task = await ref.put(f);
+        photoURL = await task.ref.getDownloadURL();
+      }
+      await db.collection('admins').doc(id).update({ name:vals.name, email:vals.email, role:vals.role, photoURL, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      toast('Saved'); writeLog('edit_admin',{id});
+    }, {width:"60%", extraHtml: `<div style="margin-top:8px"><label class="small-muted">Upload photo</label><input type="file" name="admin_photo" accept="image/*" /></div>`});
+  }
+
+  // create admin flow (modal + upload)
+  $('#openCreateAdmin').addEventListener('click', ()=> {
+    if (!window.currentUser) { toast('Sign in'); return; }
+    if (!['ceo','cto'].includes(window.currentUser.role)) return toast('Only ceo/cto can create admins');
+    showModal('Create Admin Doc', [
+      { name:'name', label:'Full name', type:'text' },
+      { name:'email', label:'Email', type:'text' },
+      { name:'role', label:'Role', type:'select', value:'staff', options:[{value:'ceo',label:'ceo'},{value:'cto',label:'cto'},{value:'dmo',label:'dmo'},{value:'cmo',label:'cmo'},{value:'staff',label:'staff'}] }
+    ], async (vals, formRoot) => {
+      if (!vals.name || !vals.email) return toast('Name & email required');
+      // photo
+      let photoURL = null;
+      const fi = formRoot.querySelector('input[type="file"][name="admin_photo"]');
+      if (fi && fi.files && fi.files[0]) {
+        const f = fi.files[0]; const ref = storage.ref().child(`admin_photos/${Date.now()}_${f.name}`);
+        const task = await ref.put(f);
+        photoURL = await task.ref.getDownloadURL();
+      }
+      await db.collection('admins').add({ name:vals.name, email:vals.email, role:vals.role, photoURL, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      await db.collection('users').add({ name:vals.name, email:vals.email, role:vals.role, photoURL, createdAt: firebase.firestore.FieldValue.serverTimestamp(), banned:false, disabled:false });
+      writeLog('create_admin_doc',{email:vals.email}); toast('Admin doc created');
+    }, { width:720, extraHtml:`<div style="margin-top:8px"><label class="small-muted">Upload photo</label><input type="file" name="admin_photo" accept="image/*" /></div>` });
+  });
+
+  // Generic modal builder (fields array and optional extraHtml)
+  function showModal(title, fields=[], onSave=async ()=>{}, opts={width:340, extraHtml:''}) {
+    const root = document.getElementById('modalRoot');
+    root.innerHTML = `<div class="modal-backdrop"><div class="modal" style="min-width:90%"><h3>${escapeHtml(title)}</h3>
+      <form id="__austek_modal_form" style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+      ${fields.map(f=>{
+        if (f.type === 'textarea') return `<div><div class="small-muted">${escapeHtml(f.label)}</div><textarea name="${escapeHtml(f.name)}" class="input" style="min-height:100px">${escapeHtml(f.value||'')}</textarea></div>`;
+        if (f.type === 'select') return `<div><div class="small-muted">${escapeHtml(f.label)}</div><select name="${escapeHtml(f.name)}" class="input">${(f.options||[]).map(o=>`<option value="${escapeHtml(o.value)}"${o.value===f.value?' selected':''}>${escapeHtml(o.label)}</option>`).join('')}</select></div>`;
+        return `<div><div class="small-muted">${escapeHtml(f.label)}</div><input name="${escapeHtml(f.name)}" class="input" type="${f.type||'text'}" value="${escapeHtml(f.value||'')}" /></div>`;
+      }).join('')}
+      ${opts.extraHtml || ''}
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+        <button id="modal_cancel" type="button" class="btn btn-ghost">Cancel</button>
+        <button id="modal_save" type="submit" class="btn btn-primary">Save</button>
+      </div></form></div></div>`;
+    root.classList.remove('hidden');
+
+    const form = $('#__austek_modal_form');
+    $('#modal_cancel').addEventListener('click', hideModal);
+    form.addEventListener('submit', async (e)=> {
+      e.preventDefault();
+      const data = {};
+      fields.forEach(f=> {
+        const el = form.querySelector(`[name="${f.name}"]`);
+        if (!el) { data[f.name] = null; return; }
+        data[f.name] = f.type === 'number' ? Number(el.value) : el.value;
+      });
+      try { await onSave(data, form); hideModal(); } catch(err){ toast('Save failed: '+(err && err.message? err.message: err)); console.error(err); }
+    });
+  }
+  function hideModal(){ const root = document.getElementById('modalRoot'); if (!root) return; root.innerHTML=''; root.classList.add('hidden'); }
+
+  // Collection view functions: open collection and show table
+  let collectionListener = null;
+  function openCollection(col) {
+    if (!col) return;
+    currentCollection = col;
+    $('#collectionTitle').textContent = col;
+    showSection('databaseSection');
+    attachCollection(col);
+  }
+  $$('.col-btn, .quick-card').forEach(b => b.addEventListener('click', e => openCollection(b.dataset.collection || b.getAttribute('data-collection') || b.dataset.collection || b.id)));
+
+  // attachCollection: dynamic columns per collection
+  async function attachCollection(col) {
+    const thead = $('#collectionTable thead'), tbody = $('#collectionTable tbody');
+    if (!thead || !tbody) return;
+    tbody.innerHTML = '<tr><td>Loading...</td></tr>';
+    let cols = ['id','preview','actions'];
+    if (col === 'warranty') cols = ['id','orderId','userId','name','phone','reason','timestamp','actions'];
+    else if (col === 'b2b_orders') cols = ['id','orderId','product','name','shop','phone','userId','quantity','timestamp','actions'];
+    else if (col === 'contact') cols = ['id','orderId','userId','name','phone','reason','timestamp','actions'];
+    else if (col === 'stores') cols = ['id','name','location','timestamp','actions'];
+    else if (col === 'users') cols = ['id','name','email','role','createdAt','actions'];
+    else if (col === 'admins') cols = ['id','name','email','role','createdAt','actions'];
+    else if (col === 'visits') cols = ['id','ts','ip','ua','actions'];
+    else if (col === 'pings') cols = ['id','ms','ts','actions'];
+    else if (col === 'logs') cols = ['id','action','actor','ts','actions'];
+
+    thead.innerHTML = '<tr>' + cols.map(c=>`<th>${escapeHtml(c)}</th>`).join('') + '</tr>';
+    if (unsub.collection) { unsub.collection(); unsub.collection = null; }
+    try {
+      let query = db.collection(col);
+      if (cols.includes('timestamp')) query = query.orderBy('timestamp','desc');
+      else if (cols.includes('ts')) query = query.orderBy('ts','desc');
+      else if (cols.includes('createdAt')) query = query.orderBy('createdAt','desc');
+      unsub.collection = query.onSnapshot(snapshot => {
+        tbody.innerHTML = '';
+        snapshot.forEach(doc => {
+          const d = doc.data()||{};
+          const tr = document.createElement('tr');
+          const rowCells = cols.map(c=>{
+            if (c === 'id') return `<td>${escapeHtml(doc.id||'')}</td>`;
+            if (c === 'timestamp' || c === 'ts' || c === 'createdAt') {
+              const val = d[c] && d[c].toDate ? d[c].toDate() : d[c] || '';
+              return `<td>${(val && val.toLocaleString ? escapeHtml(val.toLocaleString()) : escapeHtml(String(val)))}</td>`;
+            }
+            if (c === 'actions') return `<td class="col-actions"></td>`;
+            return `<td>${escapeHtml(d[c]===undefined ? (c==='preview'?JSON.stringify(d):'') : String(d[c]))}</td>`;
+          }).join('');
+          tr.innerHTML = rowCells;
+          const cell = tr.querySelector('.col-actions');
+          if (cell) {
+            const view = document.createElement('button'); view.textContent='View'; view.className=''; view.addEventListener('click', ()=> showDocModal(col, doc.id, d));
+            const edit = document.createElement('button'); edit.textContent='Edit'; edit.className=''; edit.addEventListener('click', ()=> showDocEditForm(col, doc.id, d));
+            const del = document.createElement('button'); del.textContent='Delete'; del.className='btn-danger';
+            del.addEventListener('click', ()=> showDeleteConfirm({ title:'Delete document?', body:`Delete ${col}/${doc.id}? This cannot be undone.`, onConfirm: async ()=> { await db.collection(col).doc(doc.id).delete(); writeLog('delete_doc',{col, id:doc.id}); toast('Deleted'); } }));
+            // Permission gating: staff cannot delete/edit many things (we'll enforce in UI level)
+            if (window.currentUser && window.currentUser.role === 'staff') {
+              edit.style.display='none'; del.style.display='none';
+            } else if (window.currentUser && ['dmo','cmo'].includes(window.currentUser.role) && col === 'admins') {
+              edit.style.display='none'; del.style.display='none';
+            }
+            cell.appendChild(view); cell.appendChild(edit); cell.appendChild(del);
+          }
+          tbody.appendChild(tr);
+        });
+      }, e=> {
+        console.warn('collection snapshot fail', e);
+        attachCollectionFallback(col);
+      });
+    } catch(e){
+      console.warn('attachCollection failed', e); attachCollectionFallback(col);
+    }
+  }
+
+  async function attachCollectionFallback(col){
+    const thead = $('#collectionTable thead'), tbody = $('#collectionTable tbody'); if (!thead || !tbody) return;
+    tbody.innerHTML = '<tr><td>Loading fallback...</td></tr>';
+    try {
+      const snap = await db.collection(col).get();
+      const docs = snap.docs.map(d=>({id:d.id, data:d.data()||{}}));
+      docs.sort((a,b)=> {
+        const at = a.data.timestamp && a.data.timestamp.toDate ? a.data.timestamp.toDate().getTime() : 0;
+        const bt = b.data.timestamp && b.data.timestamp.toDate ? b.data.timestamp.toDate().getTime() : 0;
+        return bt - at;
+      });
+      let cols = ['id','preview','actions'];
+      if (col === 'warranty') cols = ['id','orderId','userId','name','phone','reason','timestamp','actions'];
+      if (col === 'b2b_orders') cols = ['id','orderId','product','name','shop','phone','userId','quantity','timestamp','actions'];
+      if (col === 'contact') cols = ['id','orderId','userId','name','phone','reason','timestamp','actions'];
+      if (col === 'stores') cols = ['id','name','location','timestamp','actions'];
+      if (col === 'users') cols = ['id','name','email','role','createdAt','actions'];
+      if (col === 'admins') cols = ['id','name','email','role','createdAt','actions'];
+      if (col === 'visits') cols = ['id','ts','ip','ua','actions'];
+      if (col === 'pings') cols = ['id','ms','ts','actions'];
+      if (col === 'logs') cols = ['id','action','actor','ts','actions'];
+      thead.innerHTML = '<tr>' + cols.map(c=>`<th>${escapeHtml(c)}</th>`).join('') + '</tr>';
+      tbody.innerHTML = '';
+      docs.forEach(x=>{
+        const d = x.data;
+        const tr = document.createElement('tr');
+        const cells = cols.map(c=>{
+          if (c === 'id') return `<td>${escapeHtml(x.id)}</td>`;
+          if (c === 'timestamp' || c === 'ts' || c === 'createdAt') {
+            const val = d[c] && d[c].toDate ? d[c].toDate() : d[c] || '';
+            return `<td>${(val && val.toLocaleString ? escapeHtml(val.toLocaleString()) : escapeHtml(String(val)))}</td>`;
+          }
+          if (c === 'actions') return '<td class="col-actions"></td>';
+          return `<td>${escapeHtml(d[c]===undefined ? (c==='preview'?JSON.stringify(d):'') : String(d[c]))}</td>`;
+        }).join('');
+        tr.innerHTML = cells;
+        const cell = tr.querySelector('.col-actions');
+        if (cell) {
+          const view = document.createElement('button'); view.textContent='View'; view.addEventListener('click', ()=> showDocModal(col, x.id, d));
+          const edit = document.createElement('button'); edit.textContent='Edit'; edit.addEventListener('click', ()=> showDocEditForm(col, x.id, d));
+          cell.appendChild(view); cell.appendChild(edit);
+        }
+        tbody.appendChild(tr);
+      });
+    } catch(e){ tbody.innerHTML = `<tr><td colspan="6">Error reading collection: ${escapeHtml(e.message||e)}</td></tr>`; console.warn(e); }
+  }
+
+  // show doc modal generic
+  function showDocModal(col,id,data){
+    const keys = Object.keys(data||{}); const fields = keys.map(k=>({ name:k, label:k, type:'text', value:String(data[k]===undefined? '' : data[k]) }));
+    if (!fields.length) fields.push({ name:'_empty', label:'Empty', type:'text', value:'(no fields)' });
+    showModal(col+' / '+id, fields, async (vals)=> {
+      if (!window.currentUser) return toast('Not allowed');
+      if (!['ceo','cto'].includes(window.currentUser.role)) return toast('Only ceo/cto can edit');
+      const payload = {}; Object.keys(vals).forEach(k=> payload[k] = vals[k]);
+      payload.timestamp = firebase.firestore.FieldValue.serverTimestamp();
+      await db.collection(col).doc(id).set(payload, { merge:true });
+      writeLog('edit_doc',{col,id});
+      toast('Saved');
+    }, { width:300 });
+  }
+
+  // curated edit forms for known collections
+  function showDocEditForm(col,id,data){
+    if (col === 'warranty' || col === 'contact') {
+      showModal('Edit '+col+' / '+id, [
+        { name:'orderId', label:'Order ID', type:'text', value:data.orderId||'' },
+        { name:'name', label:'Full name', type:'text', value:data.name||'' },
+        { name:'phone', label:'Phone', type:'text', value:data.phone||'' },
+        { name:'reason', label:'Reason', type:'text', value:data.reason||'' }
+      ], async (vals)=> { if (!window.currentUser) return toast('Not allowed'); await db.collection(col).doc(id).set({ orderId:vals.orderId, name:vals.name, phone:vals.phone, reason:vals.reason, timestamp: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true }); writeLog('edit_doc',{col,id}); toast('Saved'); }, {width:300}); return;
+    }
+    if (col === 'b2b_orders') {
+      showModal('Edit b2b order', [
+        { name:'orderId', label:'Order ID', type:'text', value:data.orderId||'' },
+        { name:'product', label:'Product', type:'text', value:data.product||'' },
+        { name:'name', label:'Full name', type:'text', value:data.name||'' },
+        { name:'shop', label:'Shop', type:'text', value:data.shop||'' },
+        { name:'phone', label:'Phone', type:'text', value:data.phone||'' },
+        { name:'quantity', label:'Quantity', type:'number', value:data.quantity||0 }
+      ], async (vals)=> { if (!window.currentUser) return toast('Not allowed'); await db.collection('b2b_orders').doc(id).set({ orderId:vals.orderId, product:vals.product, name:vals.name, shop:vals.shop, phone:vals.phone, quantity:Number(vals.quantity), timestamp: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true }); writeLog('edit_doc',{col:'b2b_orders',id}); toast('Saved'); }, {width:300}); return;
+    }
+    if (col === 'stores') {
+      showModal('Edit store', [ { name:'name', label:'Name', type:'text', value:data.name||'' }, { name:'location', label:'Location', type:'text', value:data.location||'' } ], async (vals)=> { if (!window.currentUser) return toast('Not allowed'); await db.collection('stores').doc(id).set({ name:vals.name, location:vals.location, timestamp: firebase.firestore.FieldValue.serverTimestamp() }, { merg }); writeLog('edit_doc',{col:'stores',id}); toast('Saved'); }, {width:300}); return;
+    }
+    showDocModal(col,id,data);
+  }
+
+  // Create doc button
+  $('#createDocBtn').addEventListener('click', ()=> {
+    if (!currentCollection) return toast('Open a collection first');
+    if (currentCollection === 'stores') {
+      showModal('Create store', [ { name:'name', label:'Name', type:'text' }, { name:'location', label:'Location', type:'text' } ], async (vals)=> { await db.collection('stores').add({ name:vals.name, location:vals.location, timestamp: firebase.firestore.FieldValue.serverTimestamp() }); writeLog('create_store',{name:vals.name}); toast('Created'); }, {width:300}); return;
+    }
+    if (currentCollection === 'b2b_orders') {
+      showModal('Create B2B order', [ { name:'orderId', label:'Order ID', type:'text' }, { name:'product', label:'Product', type:'text' }, { name:'name', label:'Full name', type:'text' }, { name:'shop', label:'Shop', type:'text' }, { name:'phone', label:'Phone', type:'text' }, { name:'quantity', label:'Quantity', type:'number' } ], async (vals)=> { await db.collection('b2b_orders').add({ orderId:vals.orderId, product:vals.product, name:vals.name, shop:vals.shop, phone:vals.phone, quantity:Number(vals.quantity), userId: auth.currentUser ? auth.currentUser.uid : null, timestamp: firebase.firestore.FieldValue.serverTimestamp() }); writeLog('create_b2b',{orderId:vals.orderId}); toast('Created'); }, {width:300}); return;
+    }
+    if (currentCollection === 'warranty' || currentCollection === 'contact') {
+      showModal('Create '+currentCollection, [ { name:'orderId', label:'Order ID', type:'text' }, { name:'name', label:'Full name', type:'text' }, { name:'phone', label:'Phone', type:'text' }, { name:'reason', label:'Reason', type:'text' } ], async (vals)=> { await db.collection(currentCollection).add({ orderId:vals.orderId, userId: auth.currentUser ? auth.currentUser.uid : null, name:vals.name, reason:vals.reason, phone:vals.phone, timestamp: firebase.firestore.FieldValue.serverTimestamp() }); writeLog('create_'+currentCollection,{orderId:vals.orderId}); toast('Created'); }, {width:300}); return;
+    }
+    showModal('Create doc', [ { name:'key1', label:'Key 1', type:'text' }, { name:'val1', label:'Value 1', type:'text' } ], async (vals)=> { const obj = {}; obj[vals.key1] = vals.val1; obj.timestamp = firebase.firestore.FieldValue.serverTimestamp(); await db.collection(currentCollection).add(obj); writeLog('create_doc',{collection:currentCollection}); toast('Created'); }, {width:300});
+  });
+
+  // Export collection CSV
+  $('#exportCollectionBtn').addEventListener('click', async ()=> {
+    if (!currentCollection) return toast('Open a collection first');
+    try {
+      const snap = await db.collection(currentCollection).get();
+      if (snap.empty) return toast('No docs');
+      const rows = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+      const fields = new Set(); rows.forEach(r => Object.keys(r).forEach(k=>fields.add(k)));
+      const headers = Array.from(fields);
+      const csv = [headers.join(',')].concat(rows.map(r => headers.map(h => JSON.stringify(r[h]===undefined ? '' : String(r[h]))).join(','))).join('\n');
+      const blob = new Blob([csv], { type:'text/csv' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = currentCollection+'.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      toast('CSV exported');
+    } catch(e){ toast('Export failed'); console.warn(e); }
+  });
+
+  // Search
+  $('#searchBtn').addEventListener('click', performSearch);
+  $('#globalSearch').addEventListener('keyup', e=> { if (e.key === 'Enter') performSearch(); });
+  async function performSearch(){
+    const q = ($('#globalSearch')||{value:''}).value.trim(); if (!q) return toast('Type something');
+    try {
+      const uSnap = await db.collection('users').orderBy('name').startAt(q).endAt(q+'\uf8ff').limit(50).get().catch(()=>({docs:[]}));
+      const oSnap = await db.collection('b2b_orders').orderBy('orderId').startAt(q).endAt(q+'\uf8ff').limit(50).get().catch(()=>({docs:[]}));
+      let html = `<h3>Search: ${escapeHtml(q)}</h3><div style="max-height:400px;overflow:auto">`;
+      html += `<h4>Users (${uSnap.docs.length})</h4>`; uSnap.docs.forEach(d=>{ const dt=d.data()||{}; html += `<div class="small-muted">${escapeHtml(dt.name||'—')} — ${escapeHtml(dt.email||'—')}</div>`; });
+      html += `<h4 style="margin-top:8px">B2B Orders (${oSnap.docs.length})</h4>`; oSnap.docs.forEach(d=>{ const dt=d.data()||{}; html += `<div class="small-muted">${escapeHtml(dt.orderId||d.id)} — ${escapeHtml(dt.product||'')} • ${escapeHtml(dt.shop||'')}</div>`; });
+      html += `</div>`;
+      showModal('Search results', [{name:'dummy', label:'Results', type:'textarea', value:''}], async ()=>{}, {width:300, extraHtml:`<div style="max-height:320px;overflow:auto;margin-top:8px">${html}</div>`});
+    } catch(e){ toast('Search error'); console.warn(e); }
+  }
+
+  // quick open shortcuts wiring
+  $('#qWarranty').addEventListener('click', ()=> openCollection('warranty'));
+  $('#qOrders').addEventListener('click', ()=> openCollection('b2b_orders'));
+  $('#qContact').addEventListener('click', ()=> openCollection('contact'));
+  $('#qUsers').addEventListener('click', ()=> openCollection('users'));
+
+  // manual analytics refresh
+  $('#manualAnalyticsRefresh').addEventListener('click', ()=> { buildVisitorsAnalytics(); buildPingChart(); toast('Analytics refreshed'); });
+  $('#runPingNow').addEventListener('click', ()=> runPingPing());
+
+  // ping & store helper
+  async function runPingPing(){
+    try {
+      const start = performance.now(); await fetch('/',{method:'HEAD', cache:'no-cache'}).catch(()=>null); const ms = Math.round(performance.now()-start);
+      $('#serverPing').textContent = ms + ' ms';
+      try { await db.collection('pings').add({ ms, ts: firebase.firestore.FieldValue.serverTimestamp() }); } catch(e){}
+      buildPingChart();
+    } catch(e){ console.warn('runPing', e); $('#serverPing').textContent='err'; }
+  }
+
+  // attach visits and pings intervals
+  function attachVisitsInterval(){
+    if (unsub.visitsInterval) return;
+    buildVisitorsAnalytics();
+    unsub.visitsInterval = setInterval(buildVisitorsAnalytics, 24*60*60*1000);
+  }
+  function attachPingsInterval(){
+    if (unsub.pingInterval) return;
+    buildPingChart();
+    unsub.pingInterval = setInterval(buildPingChart, 24*60*60*1000);
+  }
+
+  // auth state change: check admin doc and roles, show/hide UI accordingly
+  auth.onAuthStateChanged(async user => {
+    if (!user) {
+      window.currentUser = null;
+      $('#curAvatar').textContent = 'A';
+      $('#welcomeMsg').textContent = 'Welcome!';
+      if ($('#authControls')) $('#authControls').style.display = 'flex';
+      // detach heavy listeners but show dashboard readonly parts
+      detachUsers(); detachAdmins();
+      attachTotals(); attachRecent(); attachVisitsInterval(); attachPingsInterval(); attachLogs();
+      showSection('dashboardSection');
+      // hide sections requiring auth
+      ['usersSection','adminsSection','analyticsSection','logsSection','databaseSection','settingsSection'].forEach(id=> { const el = $('#'+id); if (el) el.classList.add('hidden'); });
+      return;
+    }
+    try {
+      const snap = await db.collection('admins').where('email','==', user.email).limit(1).get();
+      if (snap.empty) { await auth.signOut(); toast('Access denied: not an admin'); return; }
+      const adminDoc = snap.docs[0].data() || {};
+      window.currentUser = { uid: user.uid, email: user.email, name: adminDoc.name || user.displayName || user.email, role: normalizeRole(adminDoc.role) };
+      $('#welcomeMsg').textContent = '' + window.currentUser.name + '!';
+      $('#curAvatar').innerHTML = (window.currentUser.name||'A')[0].toUpperCase();
+      if ($('#authControls')) $('#authControls').style.display = 'none';
+      // attach admin listeners and features based on role
+      attachUsers(); attachAdmins(); attachRecent(); attachVisitsInterval(); attachPingsInterval(); attachTotals(); attachLogs();
+      // show/hide sections by role
+      // cto & ceo => full access
+      // cmo & dmo => everything except create admin list
+      // staff => view-only (no logs, no create admins, no analytics)
+      const role = window.currentUser.role;
+      const showAll = ['cto','ceo'].includes(role);
+      const mid = ['dmo','cmo'].includes(role);
+      const staff = role === 'staff';
+      // base visibility
+      $('#usersSection').classList.toggle('hidden', false);
+      $('#databaseSection').classList.toggle('hidden', false);
+      $('#adminsSection').classList.toggle('hidden', !showAll); // only cto/ceo can see admin doc creation and list by default
+      // but cmo/dmo should still be able to view admins list but not create*
+      if (mid) $('#adminsSection').classList.remove('hidden');
+      // staff restrictions
+      if (staff) {
+        $('#adminsSection').classList.remove('hidden'); // allow viewing admins table, but UI action buttons are limited in listeners above
+        $('#analyticsSection').classList.add('hidden');
+        $('#logsSection').classList.add('hidden');
+        $('#openCreateAdmin').style.display = 'none';
+        $('#createDocBtn').style.display = 'none';
+      } else {
+        $('#createDocBtn').style.display = '';
+        $('#openCreateAdmin').style.display = showAll ? '' : 'none';
+      }
+      if (!showAll) {
+        // hide logs for non-cto/ceo unless cmo/dmo? The user wanted cmo/dmo have access to everything except creating admin list
+        if (mid) $('#logsSection').classList.remove('hidden'); else $('#logsSection').classList.remove('hidden');
+      }
+
+      // show analytics only for non-staff
+      $('#analyticsSection').classList.toggle('hidden', staff);
+
+      showSection('dashboardSection');
+    } catch(e){ console.error('auth admin check failed', e); toast('Auth check failed'); }
+  });
+
+  // Simple create user
+  $('#createUserBtn').addEventListener('click', ()=> {
+    if (!window.currentUser) return toast('Sign in');
+    showModal('Create user', [ { name:'name', label:'Full name', type:'text' }, { name:'email', label:'Email', type:'text' }, { name:'role', label:'Role', type:'select', options:[{value:'user',label:'user'},{value:'staff',label:'staff'},{value:'dmo',label:'dmo'},{value:'cmo',label:'cmo'},{value:'cto',label:'cto'},{value:'ceo',label:'ceo'}], value:'user' } ], async (vals)=> {
+      await db.collection('users').add({ name:vals.name, email:vals.email, role:vals.role||'user', createdAt: firebase.firestore.FieldValue.serverTimestamp(), banned:false, disabled:false });
+      toast('User doc created'); writeLog('create_user',{email:vals.email});
+    }, {width:300});
+  });
+
+  $('#refreshUsersBtn').addEventListener('click', ()=> { if (unsub.users) { unsub.users(); unsub.users = null; } attachUsers(); toast('Users refreshed'); });
+
+  // initial bootstrap
+  (function init(){
+    renderTotals();
+    attachTotals(); attachRecent(); attachVisitsInterval(); attachPingsInterval();
+    // Attach admin list (read-only until auth)
+    attachAdmins();
+    // open default
+    openCollection('warranty');
+    // nav default
+    showSection('dashboardSection');
+  })();
+
+  // ensure clean detach on unload
+  window.addEventListener('beforeunload', ()=> {
+    try { if (unsub.users) unsub.users(); if (unsub.admins) unsub.admins(); if (unsub.logs) unsub.logs(); if (unsub.collection) unsub.collection(); } catch(e){}
+  });
+
+} // end guard
+</script>
+</body>
+</html>

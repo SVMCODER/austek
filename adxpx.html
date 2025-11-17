@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1.0,viewport-fit=cover" />
+<title>Austek Admin — Login</title>
+
+<!-- Firebase 8.x (Auth + Firestore) -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --primary:#6b5cff; --accent:#6b9cff; --muted:#6b6f8a; --danger:#ff5252;
+    --radius:14px; --shadow: 0 10px 30px rgba(36,38,60,0.08);
+    font-family:Inter,system-ui,Segoe UI,Roboto,Arial,Helvetica;
+    color: #1e2030;
+  }
+  * {
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  html,body{margin:0;background:linear-gradient(180deg,#f3f5fb,var(--bg));-webkit-font-smoothing:antialiased}
+  .wrap{min-height:100%;display:grid;place-items:center;padding:20px;max-width:90%}
+  .card{margin-top:50%;
+    width:96%; max-width:96%; background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
+    padding:22px; box-sizing:border-box; border:1px solid rgba(16,18,30,0.04);
+  }
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px;justify-content: center;}
+  .logo{
+    width:50px;height:50px;border-radius:10px;display:grid;place-items:center;font-weight:900;color:#fff;
+    background:linear-gradient(135deg,#6b5cff,#b19bff);font-size:20px;
+  }
+  .brand h1{margin:0;font-size:18px;letter-spacing:0.2px}
+  .lead{color:var(--muted);font-size:13px;margin-top:6px}
+  form{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+  label{font-size:12px;color:var(--muted);font-weight:700;text-align: left;}
+  input[type="email"],input[type="password"]{
+    width:100%;padding:12px 14px;border-radius:10px;border:1px solid rgba(16,18,30,0.06);font-size:15px;
+    background:linear-gradient(180deg,#fff,#fbfbff);outline:none;box-sizing:border-box;color:var(--text);
+  }
+  .row {display:flex;gap:10px;align-items:center}
+  .btn {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border-radius:10px;border:0;
+    font-weight:800;font-size:15px;width:100%;
+  }
+  .btn-primary{background:linear-gradient(90deg,var(--primary),#9a85ff);color:white;box-shadow:0 8px 20px rgba(107,92,255,0.12)}
+  .btn-ghost{background:transparent;border:1px solid rgba(16,18,30,0.06);color:var(--muted)}
+  .muted{font-size:13px;color:var(--muted)}
+  .helper{font-size:13px;color:var(--muted);margin-top:6px}
+  .error{color:var(--danger);font-size:13px;margin-top:4px}
+  .actions{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+  .small{font-size:13px;color:var(--muted)}
+  .footer{margin-top:16px;border-top:1px dashed rgba(16,18,30,0.04);padding-top:14px;text-align:center;color:var(--muted);font-size:13px}
+  .showpass{background:transparent;border:0;color:var(--muted);font-weight:700;}
+  .spinner{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,0.18);border-top-color:rgba(255,255,255,0.9);animation:spin .9s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Responsive tweaks */
+  @media(max-width:420px){
+    .card{padding:18px;border-radius:12px}
+    .logo{width:40px;height:40px;font-size:16px}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="main" aria-labelledby="loginTitle" >
+      <div class="brand" align="center" >
+       <img src="android-chrome-512x512.png" class="logo" alt="" />
+        <div>
+          <h1 id="loginTitle">AUSTEK FOUNDATION</h1>
+          <div class="lead">
+             HHK PRIVATE LIMITED INDIA Co</div>
+          
+        </div>
+      </div>
+
+      <form id="loginForm" autocomplete="on" novalidate>
+        <div>
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" inputmode="email" placeholder="you@yourcompany.com" required />
+        </div>
+
+        <div>
+          <label align="left" style="text-align: left;" for="password">Password</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input id="password" name="password" type="password" placeholder="Enter your password" style="flex:1" required />
+            <button type="button" id="togglePass" class="showpass" aria-label="Show password" style="display:none;">Show</button>
+          </div>
+        </div>
+
+        <div class="actions" style="display:none;">
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="remember" type="checkbox" />
+            <label for="remember" class="small">Remember me</label>
+          </div>
+          <a href="#" id="forgot" class="small muted">Forgot?</a>
+        </div>
+
+        <div>
+          <button id="submitBtn" class="btn btn-primary" type="submit">
+            <span id="btnText">Sign in</span>
+            <span id="btnSpinner" style="display:none;margin-left:6px"><span class="spinner" aria-hidden="true"></span></span>
+          </button>
+        </div>
+
+        <div id="errorBox" class="error" role="alert" style="display:none"></div>
+
+        <div class="helper" align="center">You must be an authority verified identify!</div>
+      </form>
+
+      
+    </div>
+  </div>
+
+<script>
+  // ---------- CONFIG: replace with your project's Firebase values ----------
+  const firebaseConfig = {
+    apiKey: "AIzaSyAJM8JYnc72moeA4KbXp6SIQaTwVDXLOi4",
+    authDomain: "austek-india.firebaseapp.com",
+    projectId: "austek-india",
+    storageBucket: "austek-india.firebasestorage.app",
+    messagingSenderId: "592682307409",
+    appId: "1:592682307409:web:06b722cd6cf0ce4baf8d70",
+    measurementId: "G-LJKEB6J5VX"
+  };
+  // ------------------------------------------------------------------------
+
+  // Initialize firebase
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  // Allowed admin roles (same logic as your portal)
+  const allowedRoles = ['ceo','cto','cmo','dmo','staff'];
+
+  // Elements
+  const form = document.getElementById('loginForm');
+  const emailEl = document.getElementById('email');
+  const passEl = document.getElementById('password');
+  const submitBtn = document.getElementById('submitBtn');
+  const btnText = document.getElementById('btnText');
+  const btnSpinner = document.getElementById('btnSpinner');
+  const errorBox = document.getElementById('errorBox');
+  const toggleBtn = document.getElementById('togglePass');
+  const rememberEl = document.getElementById('remember');
+  const forgot = document.getElementById('forgot');
+
+  // Helpers
+  function showError(msg){
+    errorBox.style.display = msg ? 'block' : 'none';
+    errorBox.textContent = msg || '';
+  }
+  function setBusy(on){
+    submitBtn.disabled = on;
+    if (on){ btnSpinner.style.display='inline-block'; btnText.style.opacity='0.8'; } else { btnSpinner.style.display='none'; btnText.style.opacity='1'; }
+  }
+
+  // Show/hide password
+  toggleBtn.addEventListener('click', ()=> {
+    const t = passEl.type === 'password' ? 'text' : 'password';
+    passEl.type = t;
+    toggleBtn.textContent = t === 'text' ? 'Hide' : 'Show';
+  });
+
+  // Forgot password quick flow (sane)
+  forgot.addEventListener('click', (e)=>{
+    e.preventDefault();
+    const email = emailEl.value.trim();
+    if (!email) { showError('Enter email to reset password.'); emailEl.focus(); return; }
+    setBusy(true); showError('');
+    auth.sendPasswordResetEmail(email).then(()=> {
+      showError('Password reset email sent. Check your inbox.');
+    }).catch(err=>{
+      showError('Reset failed: ' + (err && err.message ? err.message : 'unknown'));
+    }).finally(()=> setBusy(false));
+  });
+
+  // Submit handler
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    showError('');
+    const email = emailEl.value.trim();
+    const password = passEl.value;
+    if (!email || !password) { showError('Email and password required'); return; }
+
+    try {
+      setBusy(true);
+      // Set persistence based on remember checkbox
+      if (rememberEl.checked) await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      else await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+
+      // Sign in
+      const credential = await auth.signInWithEmailAndPassword(email, password);
+
+      // Verify admin document exists and role is allowed
+      const snap = await db.collection('admins').where('email','==', credential.user.email).limit(1).get();
+      if (snap.empty) {
+        // Not an admin — sign out and block access
+        await auth.signOut();
+        showError('Access denied: account not listed in admins collection.');
+        setBusy(false);
+        return;
+      }
+
+      const adminDoc = snap.docs[0].data() || {};
+      const role = (adminDoc.role || '').toString().toLowerCase();
+      if (!allowedRoles.includes(role)) {
+        await auth.signOut();
+        showError('Access denied: insufficient role.');
+        setBusy(false);
+        return;
+      }
+
+      // All good — redirect
+      // small delay for UI polish
+      setTimeout(()=> { window.location.href = 'portal.html'; }, 300);
+
+    } catch (err) {
+      console.error('Sign-in error', err);
+      let msg = 'Sign-in failed';
+      if (err && err.code) {
+        switch (err.code) {
+          case 'auth/wrong-password': msg = 'Wrong password'; break;
+          case 'auth/user-not-found': msg = 'No account found for this email'; break;
+          case 'auth/invalid-email': msg = 'Invalid email address'; break;
+          case 'auth/too-many-requests': msg = 'Too many attempts — try again later'; break;
+          default: msg = err.message || msg;
+        }
+      } else if (err && err.message) msg = err.message;
+      showError(msg);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  // Optional: handle already logged-in admin (if they land on login page)
+  auth.onAuthStateChanged(async user => {
+    if (!user) return;
+    // If already logged in, verify admin doc and redirect
+    try {
+      const snap = await db.collection('admins').where('email','==', user.email).limit(1).get();
+      if (!snap.empty) {
+        const adminDoc = snap.docs[0].data() || {};
+        const role = (adminDoc.role||'').toString().toLowerCase();
+        if (allowedRoles.includes(role)) {
+          // direct jump — replace so Back doesn't go back to login
+          window.location.replace('adxp.html');
+        } else {
+          // not allowed — sign out silently
+          await auth.signOut();
+        }
+      } else {
+        await auth.signOut();
+      }
+    } catch(e) {
+      // ignore and keep user on login page
+      console.warn('Auth state admin check failed', e);
+    }
+  });
+
+  // Small UX: focus email
+  emailEl.focus();
+</script>
+</body>
+</html>
