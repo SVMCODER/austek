@@ -189,7 +189,7 @@
     try {
       setBusy(true);
       // Set persistence based on remember checkbox
-      if (rememberEl.checked) await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      if (!rememberEl.checked) await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
       else await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
 
       // Sign in
